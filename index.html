@@ -1,0 +1,2606 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ローマ字れんしゅうプリント作成アプリ</title>
+  <style>
+    /* ==========================================================================
+       1. デザインシステム・基本変数
+       ========================================================================== */
+    :root {
+      --bg-app: #f3f6fa;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-color: #dbe3ee;
+      --border-strong: #cbd5e1;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-sheet: 0 12px 32px rgba(15, 23, 42, 0.14);
+      --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      --font-print: "UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================================
+       2. アプリ全体のレイアウト（画面表示用）
+       ========================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .app-brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .app-brand p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* タブナビゲーション */
+    .app-tabs {
+      background-color: #ffffff;
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      padding: 12px 18px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background-color: var(--bg-subtle);
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab-panel {
+      display: none !important;
+    }
+
+    .tab-panel.active {
+      display: grid !important;
+    }
+
+    .stock-manager-layout.tab-panel.active {
+      display: block !important;
+    }
+
+    .app-layout {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(360px, 500px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ==========================================================================
+       2.5 ストック管理タブ（大量登録・バックアップ＆エクセル風A列一括登録シート）
+       ========================================================================== */
+    .stock-manager-layout {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .stock-manager-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .stock-sheet-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 18px;
+    }
+
+    .stock-sheet-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #eef2f6;
+    }
+
+    .stock-sheet-title-wrap h2 {
+      margin: 0 0 4px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stock-sheet-desc {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .stock-sheet-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .excel-guide {
+      background-color: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.83rem;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .excel-table-wrap {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 400px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: #ffffff;
+    }
+
+    .excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .excel-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: #f1f5f9;
+      color: #475569;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 6px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+      user-select: none;
+    }
+
+    .excel-table th.col-num-head {
+      width: 56px;
+    }
+
+    .excel-table th.col-action-head {
+      width: 44px;
+    }
+
+    .excel-table td {
+      border: 1px solid #cbd5e1;
+      padding: 0;
+      height: 36px;
+      vertical-align: middle;
+    }
+
+    .excel-cell-num {
+      background-color: #f8fafc;
+      color: #64748b;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      user-select: none;
+    }
+
+    .excel-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      padding: 0 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background-color: transparent;
+      display: block;
+    }
+
+    .excel-input:focus {
+      background-color: #eff6ff;
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    .excel-row-del {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .excel-row-del:hover:not(:disabled) {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .excel-row-del:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .excel-table tbody tr:hover td.excel-cell-num {
+      background-color: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .stock-search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stock-search-input {
+      flex: 1;
+      min-width: 180px;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.86rem;
+      color: var(--text-main);
+      background-color: #ffffff;
+    }
+
+    .stock-search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .manage-stock-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 72px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 10px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sheet-submit-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stock-more-notice {
+      width: 100%;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 6px 4px 2px;
+    }
+
+    /* ==========================================================================
+       3. ボタン・フォーム共通スタイル
+       ========================================================================== */
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn-danger-ghost {
+      background-color: transparent;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background-color: var(--danger-soft);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .input-text, .textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      background-color: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-text:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    /* ==========================================================================
+       4. 左側：メニュー画面（問題作成・管理エリア）
+       ========================================================================== */
+    .editor-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #eef2f6;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background-color: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* プリント設定 */
+    .settings-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .color-toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .color-option {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      background-color: #ffffff;
+      transition: all 0.15s ease;
+    }
+
+    .color-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .color-dot.red { background-color: #dc2626; }
+    .color-dot.blue { background-color: #2563eb; }
+
+    .color-option.active-red {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+      color: #991b1b;
+    }
+
+    .color-option.active-blue {
+      border-color: #2563eb;
+      background-color: #eff6ff;
+      color: #1e40af;
+    }
+
+    /* 言葉ストック */
+    .stock-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .stock-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .stock-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+      padding: 8px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+
+    .stock-chip {
+      display: inline-flex;
+      align-items: center;
+      background-color: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      overflow: hidden;
+      font-size: 0.83rem;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .stock-chip:hover {
+      border-color: var(--primary);
+    }
+
+    .stock-chip-word {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 5px 8px 5px 11px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .stock-chip-word:hover {
+      background-color: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .stock-chip-del {
+      appearance: none;
+      border: none;
+      border-left: 1px solid #e2e8f0;
+      background: transparent;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .stock-chip-del:hover {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .stock-empty {
+      width: 100%;
+      text-align: center;
+      padding: 16px 8px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* 問題入力欄（20問） */
+    .bulk-box {
+      background-color: var(--bg-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .bulk-box summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--primary);
+      user-select: none;
+    }
+
+    .bulk-content {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bulk-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .questions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+    }
+
+    .q-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .q-input-num {
+      width: 24px;
+      text-align: right;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .q-input-row .input-text {
+      padding: 6px 8px;
+      font-size: 0.88rem;
+    }
+
+    .panel-footer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* ==========================================================================
+       5. 右側：A4プレビューエリア（画面表示用）
+       ========================================================================== */
+    .preview-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .preview-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .preview-stage {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+      padding: 6px 0 24px;
+    }
+
+    .sheet-scaler {
+      transform-origin: top center;
+      transition: box-shadow 0.25s ease;
+    }
+
+    .sheet-scaler.flash-highlight .print-sheet {
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35), var(--shadow-sheet);
+    }
+
+    /* ==========================================================================
+       6. A4プリント本体（画面プレビュー・印刷共通の厳密なmmレイアウト）
+       ========================================================================== */
+    .print-sheet {
+      width: 210mm;
+      height: 296mm; /* A4(297mm)に対し1mmの安全マージンを取り2ページ目溢れを防止 */
+      background-color: #ffffff;
+      color: #111827;
+      font-family: var(--font-print);
+      padding: 11mm 12mm 10mm 12mm;
+      box-shadow: var(--shadow-sheet);
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* プリントヘッダー */
+    .sheet-header {
+      flex-shrink: 0;
+      border-bottom: 1.5px solid #334155;
+      padding-bottom: 3.5mm;
+      margin-bottom: 4.5mm;
+      display: flex;
+      flex-direction: column;
+      gap: 3.5mm;
+    }
+
+    .sheet-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6mm;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 18pt;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #0f172a;
+      line-height: 1.2;
+    }
+
+    .sheet-date {
+      font-size: 10.5pt;
+      color: #334155;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    }
+
+    .sheet-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6mm;
+      font-size: 10.5pt;
+      color: #1e293b;
+    }
+
+    .sheet-instruction {
+      font-size: 9.5pt;
+      color: #475569;
+    }
+
+    .sheet-student-fields {
+      display: flex;
+      align-items: flex-end;
+      gap: 4mm;
+      white-space: nowrap;
+    }
+
+    .field-underline {
+      display: inline-block;
+      border-bottom: 1px solid #475569;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .field-grade { width: 10mm; }
+    .field-class { width: 10mm; }
+    .field-name { width: 50mm; }
+
+    /* 問題エリア：2列 × 10行 */
+    .sheet-questions {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 8mm;
+    }
+
+    .sheet-col {
+      display: grid;
+      grid-template-rows: repeat(10, 1fr);
+      height: 100%;
+    }
+
+    .sheet-item {
+      display: flex;
+      align-items: center;
+      gap: 2.2mm;
+      padding: 1mm 0;
+      border-bottom: 0.4px dotted #e2e8f0;
+    }
+
+    .sheet-col .sheet-item:last-child {
+      border-bottom: none;
+    }
+
+    .sheet-num {
+      width: 6.5mm;
+      height: 6.5mm;
+      border-radius: 50%;
+      border: 1px solid #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #334155;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .sheet-word {
+      width: 26mm;
+      flex-shrink: 0;
+      font-size: 11.5pt;
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.15;
+      word-break: break-all;
+      padding-right: 1mm;
+    }
+
+    /* 四線（SVGで均等・高精細な点線を描画） */
+    .sheet-lines {
+      flex: 1;
+      height: 15.6mm; /* 3つの間隔が各5.2mmとなり小学生が非常に書きやすいサイズ */
+      display: flex;
+      align-items: center;
+    }
+
+    .four-lines-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .line-gray {
+      stroke: #9ca3af;
+      stroke-width: 0.9;
+      stroke-dasharray: 2.6 2.4;
+      fill: none;
+    }
+
+    .line-base {
+      stroke-width: 1.3;
+      stroke-dasharray: 3.4 2.2;
+      fill: none;
+    }
+
+    .print-sheet.base-red .line-base {
+      stroke: #dc2626;
+    }
+
+    .print-sheet.base-blue .line-base {
+      stroke: #2563eb;
+    }
+
+    /* ==========================================================================
+       7. トースト通知・カスタムモーダル（alert/confirm代替）
+       ========================================================================== */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background-color: #1e293b;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background-color: #ffffff;
+      border-radius: var(--radius-md);
+      max-width: 380px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .modal-message {
+      margin: 0 0 18px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       8. レスポンシブ対応（タブレット・スマートフォン）
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .app-layout {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+
+      .preview-column {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .app-header {
+        padding: 10px 14px;
+      }
+
+      .questions-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-footer-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .header-actions {
+        width: 100%;
+      }
+
+      .header-actions .btn {
+        flex: 1;
+      }
+    }
+
+    /* ==========================================================================
+       9. 印刷専用スタイル（@media print）
+       ========================================================================== */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 210mm;
+        height: 297mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .app-header,
+      .app-tabs,
+      .editor-column,
+      .preview-bar,
+      .stock-manager-layout,
+      .toast-container,
+      .modal-backdrop {
+        display: none !important;
+      }
+
+      #tab-create.tab-panel {
+        display: block !important;
+      }
+
+      .app-layout {
+        display: block !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .preview-column,
+      .preview-stage {
+        display: block !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+      }
+
+      .sheet-scaler {
+        transform: none !important;
+        width: 210mm !important;
+        height: 296mm !important;
+        margin: 0 !important;
+      }
+
+      .print-sheet {
+        width: 210mm !important;
+        height: 296mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- アプリヘッダー（印刷時は非表示） -->
+  <header class="app-header">
+    <div class="app-brand">
+      <div class="app-brand-icon" aria-hidden="true">Aa</div>
+      <div>
+        <h1>ローマ字れんしゅうプリント作成</h1>
+        <p>小学生向け A4縦・20問（四線付き）プリントメーカー</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="btn-header-preview" class="btn btn-secondary">
+        プレビューを確認
+      </button>
+      <button type="button" id="btn-header-print" class="btn btn-primary">
+        印刷する
+      </button>
+    </div>
+  </header>
+
+  <!-- 画面切り替えタブ（印刷時は非表示） -->
+  <nav class="app-tabs" role="tablist" aria-label="画面切り替え">
+    <button
+      type="button"
+      id="tab-btn-create"
+      class="tab-btn active"
+      role="tab"
+      aria-selected="true"
+      aria-controls="tab-create"
+    >
+      プリント作成
+    </button>
+    <button
+      type="button"
+      id="tab-btn-stock"
+      class="tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="tab-stock"
+    >
+      言葉ストック管理（大量登録・バックアップ）
+      <span class="badge" id="tab-stock-count-badge">0語</span>
+    </button>
+  </nav>
+
+  <!-- タブ1：プリント作成画面 -->
+  <main class="app-layout tab-panel active" id="tab-create" role="tabpanel" aria-labelledby="tab-btn-create">
+    <!-- 左側：メニュー画面（問題作成・管理エリア） -->
+    <section class="editor-column" aria-label="プリント作成メニュー">
+      <!-- 1. プリント設定 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">1. プリント設定</h2>
+        </div>
+        <div class="settings-grid">
+          <div>
+            <label for="input-title" class="field-label">プリントタイトル</label>
+            <input
+              type="text"
+              id="input-title"
+              class="input-text"
+              value="ローマ字れんしゅうプリント"
+              placeholder="例：ローマ字れんしゅうプリント"
+              maxlength="30"
+            >
+          </div>
+          <div>
+            <span class="field-label">四線の3本目（ベースライン）の色</span>
+            <div class="color-toggle-group" role="radiogroup" aria-label="四線の3本目の色">
+              <label class="color-option active-red" id="label-color-red">
+                <input type="radio" name="baselineColor" value="red" checked>
+                <span class="color-dot red"></span>
+                赤色（おすすめ）
+              </label>
+              <label class="color-option" id="label-color-blue">
+                <input type="radio" name="baselineColor" value="blue">
+                <span class="color-dot blue"></span>
+                青色
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 言葉ストック・登録機能 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            2. 言葉ストック
+            <span class="badge" id="stock-count-badge">0語</span>
+          </h2>
+          <button type="button" id="btn-open-stock-tab" class="btn btn-secondary btn-sm">
+            一括登録・管理
+          </button>
+        </div>
+
+        <div class="stock-toolbar">
+          <p class="stock-hint">クリックで空き欄に追加（全ストックからランダム抽出可）</p>
+          <button type="button" id="btn-random-fill" class="btn btn-accent btn-sm">
+            ランダムで20問セット
+          </button>
+        </div>
+
+        <div class="stock-search-row">
+          <input
+            type="search"
+            id="input-create-stock-search"
+            class="stock-search-input"
+            placeholder="ストック内を検索..."
+            aria-label="言葉ストックを検索"
+          >
+        </div>
+
+        <div id="stock-list" class="stock-list" aria-label="登録済みの言葉一覧">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+
+      <!-- 3. 問題入力欄（20問） -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            3. 問題入力（20問）
+            <span class="badge" id="filled-count-badge">0 / 20</span>
+          </h2>
+          <button type="button" id="btn-clear-questions" class="btn btn-danger-ghost btn-sm">
+            すべて消す
+          </button>
+        </div>
+
+        <!-- 改行区切り一括入力 -->
+        <details class="bulk-box" id="bulk-details">
+          <summary>改行区切りでまとめて貼り付け（一括入力）</summary>
+          <div class="bulk-content">
+            <textarea
+              id="textarea-bulk"
+              class="textarea"
+              rows="5"
+              placeholder="1行に1つずつ言葉を入力または貼り付けてください（最大20問）&#10;いぬ&#10;ねこ&#10;りんご"
+            ></textarea>
+            <div class="bulk-actions">
+              <button type="button" id="btn-bulk-load" class="btn btn-secondary btn-sm">
+                今の問題を読み込む
+              </button>
+              <button type="button" id="btn-bulk-apply" class="btn btn-primary btn-sm">
+                20問に一括反映
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 1〜20番の個別入力欄（JSで生成） -->
+        <div id="questions-grid" class="questions-grid"></div>
+
+        <!-- アクションボタン -->
+        <div class="panel-footer-actions">
+          <button type="button" id="btn-create-preview" class="btn btn-secondary">
+            プリントを作成（プレビュー）
+          </button>
+          <button type="button" id="btn-print" class="btn btn-primary">
+            印刷する
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側：A4プリントプレビューエリア（印刷時はこの用紙のみ出力） -->
+    <section class="preview-column" id="preview-section" aria-label="A4プリントプレビュー">
+      <div class="preview-bar">
+        <span><strong>A4縦 プレビュー</strong>（入力内容がリアルタイムで反映されます）</span>
+        <span id="preview-scale-info">表示倍率: 100%</span>
+      </div>
+
+      <div class="preview-stage" id="preview-stage">
+        <div class="sheet-scaler" id="sheet-scaler">
+          <article class="print-sheet base-red" id="print-sheet" aria-label="印刷用A4プリント">
+            <!-- プリント上部ヘッダー -->
+            <header class="sheet-header">
+              <div class="sheet-title-row">
+                <h2 class="sheet-title" id="sheet-title">ローマ字れんしゅうプリント</h2>
+                <div class="sheet-date">　　月　　日（　　）</div>
+              </div>
+              <div class="sheet-meta-row">
+                <div class="sheet-instruction">つぎの ことばを ローマ字で かきましょう。</div>
+                <div class="sheet-student-fields">
+                  <span><span class="field-underline field-grade"></span>年</span>
+                  <span><span class="field-underline field-class"></span>組</span>
+                  <span>なまえ <span class="field-underline field-name"></span></span>
+                </div>
+              </div>
+            </header>
+
+            <!-- 問題エリア：左列（1〜10番）・右列（11〜20番） -->
+            <div class="sheet-questions">
+              <div class="sheet-col" id="sheet-col-left"></div>
+              <div class="sheet-col" id="sheet-col-right"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- タブ2：言葉ストック管理（大量登録・A列自動拡張一括登録＆バックアップ） -->
+  <section
+    class="stock-manager-layout tab-panel"
+    id="tab-stock"
+    role="tabpanel"
+    aria-labelledby="tab-btn-stock"
+  >
+    <div class="stock-manager-stack">
+      <!-- カード1：エクセル風 一括登録シート（A列・自動拡張・最大100語） -->
+      <div class="stock-sheet-card">
+        <div class="stock-sheet-header">
+          <div class="stock-sheet-title-wrap">
+            <h2>
+              1. エクセル風 一括登録シート（A列・最大100語）
+              <span class="badge" id="sheet-filled-badge">入力中: 0 / 100</span>
+            </h2>
+            <p class="stock-sheet-desc">
+              A1セルにExcelやスプレッドシートの列を貼り付けると、言葉の数だけセルが自動で増えます。すでに登録済みの言葉や重複は自動で除外されます。
+            </p>
+          </div>
+          <div class="stock-sheet-actions">
+            <button type="button" id="btn-clear-bulk-sheet" class="btn btn-secondary btn-sm">
+              A1のみに戻す（クリア）
+            </button>
+            <button type="button" id="btn-register-bulk-sheet" class="btn btn-primary btn-sm">
+              ストックに一括登録（重複自動除外）
+            </button>
+            <button type="button" id="btn-back-to-create" class="btn btn-secondary btn-sm">
+              プリント作成へ戻る
+            </button>
+          </div>
+        </div>
+
+        <div class="excel-guide">
+          <span>
+            <strong>Excel / スプレッドシートからのコピペ対応：</strong>
+            A列のセル範囲をコピーして下の <strong>A1</strong> セルに貼り付ける（Ctrl+V / Cmd+V）と、必要な行数まで自動でセルが増えて1単語ずつ入ります。
+          </span>
+        </div>
+
+        <div class="excel-table-wrap">
+          <table class="excel-table" aria-label="言葉一括登録シート（A列）">
+            <colgroup>
+              <col style="width: 56px;">
+              <col>
+              <col style="width: 44px;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="col-num-head">セル</th>
+                <th>A列（言葉を入力 または Excel等から貼り付け）</th>
+                <th class="col-action-head">削除</th>
+              </tr>
+            </thead>
+            <tbody id="excel-stock-tbody">
+              <!-- 初期状態はA1セルのみ生成し、コピペやEnterで自動拡張 -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sheet-submit-bar">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <button type="button" id="btn-add-bulk-row" class="btn btn-secondary btn-sm">
+              ＋ 行を追加
+            </button>
+            <span class="stock-hint">Enterキーでも次のセルが自動で増えます。</span>
+          </div>
+          <button type="button" id="btn-register-bulk-sheet-bottom" class="btn btn-primary">
+            入力した言葉をストックに一括登録する（重複は自動除外）
+          </button>
+        </div>
+      </div>
+
+      <!-- カード2：登録済み言葉ストック一覧＆バックアップ・データ移行 -->
+      <div class="stock-sheet-card">
+        <div class="stock-sheet-header">
+          <div class="stock-sheet-title-wrap">
+            <h2>
+              2. 登録済み言葉ストック一覧（件数無制限）
+              <span class="badge" id="sheet-stock-count-badge">合計 0 語</span>
+            </h2>
+            <p class="stock-sheet-desc">
+              登録された言葉は自動でブラウザ（localStorage）に保存されます。別端末への移行や万が一の消失防止に、バックアップの保存・読み込みをご利用ください。
+            </p>
+          </div>
+          <div class="stock-sheet-actions">
+            <button type="button" id="btn-export-backup" class="btn btn-accent btn-sm">
+              バックアップ保存 (.json)
+            </button>
+            <button type="button" id="btn-import-backup" class="btn btn-secondary btn-sm">
+              バックアップ読込 (.json / .txt)
+            </button>
+            <input
+              type="file"
+              id="input-import-file"
+              accept=".json,.txt,.csv,application/json,text/plain"
+              style="display: none;"
+            >
+            <button type="button" id="btn-copy-all-stock" class="btn btn-secondary btn-sm">
+              全件コピー
+            </button>
+            <button type="button" id="btn-clear-stock" class="btn btn-danger-ghost btn-sm">
+              すべて消す
+            </button>
+          </div>
+        </div>
+
+        <div class="stock-search-row">
+          <input
+            type="search"
+            id="input-manage-stock-search"
+            class="stock-search-input"
+            placeholder="登録済みの言葉を検索して確認・削除..."
+            aria-label="登録済みストックを検索"
+          >
+          <span id="manage-search-count" class="stock-hint"></span>
+        </div>
+
+        <div id="manage-stock-list" class="manage-stock-list" aria-label="登録済みの言葉ストック管理一覧">
+          <!-- JSでページ単位で描画 -->
+        </div>
+
+        <div class="pagination-bar" id="manage-stock-pagination">
+          <span id="manage-page-info"></span>
+          <div class="pagination-controls">
+            <button type="button" id="btn-page-prev" class="btn btn-secondary btn-sm">前の100語</button>
+            <button type="button" id="btn-page-next" class="btn btn-secondary btn-sm">次の100語</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- トースト通知エリア -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- 確認用カスタムモーダル（confirm()の代替） -->
+  <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <h3 class="modal-title" id="modal-title">確認</h3>
+      <p class="modal-message" id="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel" class="btn btn-secondary btn-sm">キャンセル</button>
+        <button type="button" id="modal-ok" class="btn btn-primary btn-sm">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. 定数・初期データ定義
+         ======================================================================== */
+      const QUESTION_COUNT = 20;
+      const MAX_BULK_ROWS = 100; // 1回の一括登録シートの最大行数（100語）
+      const CREATE_STOCK_DISPLAY_LIMIT = 80; // プリント作成タブの初期表示上限（検索で全件ヒット）
+      const MANAGE_PAGE_SIZE = 100; // ストック管理一覧の1ページあたり表示件数
+      const STORAGE_KEY_STOCK = 'romaji_worksheet_stock_v1';
+      const STORAGE_KEY_STATE = 'romaji_worksheet_state_v1';
+
+      // 初期ストックは空（0語）からスタート
+      const DEFAULT_STOCK = [];
+
+      /* ========================================================================
+         2. アプリケーション状態
+         ======================================================================== */
+      const state = {
+        activeTab: 'create', // 'create' | 'stock'
+        title: 'ローマ字れんしゅうプリント',
+        baselineColor: 'red', // 'red' | 'blue'
+        questions: Array(QUESTION_COUNT).fill(''),
+        stock: [], // 件数無制限・重複なしのストック配列
+        bulkSheet: [''], // 初期状態はA1セル（1行）のみ
+        createSearchQuery: '',
+        manageSearchQuery: '',
+        managePage: 1
+      };
+
+      /* ========================================================================
+         3. DOM要素の参照
+         ======================================================================== */
+      const els = {
+        // タブ関連
+        tabBtnCreate: document.getElementById('tab-btn-create'),
+        tabBtnStock: document.getElementById('tab-btn-stock'),
+        tabCreate: document.getElementById('tab-create'),
+        tabStock: document.getElementById('tab-stock'),
+        tabStockCountBadge: document.getElementById('tab-stock-count-badge'),
+
+        // プリント作成タブ：設定・ストック・問題入力
+        inputTitle: document.getElementById('input-title'),
+        labelColorRed: document.getElementById('label-color-red'),
+        labelColorBlue: document.getElementById('label-color-blue'),
+        colorRadios: document.querySelectorAll('input[name="baselineColor"]'),
+        stockCountBadge: document.getElementById('stock-count-badge'),
+        btnOpenStockTab: document.getElementById('btn-open-stock-tab'),
+        btnRandomFill: document.getElementById('btn-random-fill'),
+        inputCreateStockSearch: document.getElementById('input-create-stock-search'),
+        stockList: document.getElementById('stock-list'),
+        filledCountBadge: document.getElementById('filled-count-badge'),
+        btnClearQuestions: document.getElementById('btn-clear-questions'),
+        bulkDetails: document.getElementById('bulk-details'),
+        textareaBulk: document.getElementById('textarea-bulk'),
+        btnBulkLoad: document.getElementById('btn-bulk-load'),
+        btnBulkApply: document.getElementById('btn-bulk-apply'),
+        questionsGrid: document.getElementById('questions-grid'),
+        btnCreatePreview: document.getElementById('btn-create-preview'),
+        btnPrint: document.getElementById('btn-print'),
+        btnHeaderPreview: document.getElementById('btn-header-preview'),
+        btnHeaderPrint: document.getElementById('btn-header-print'),
+
+        // プリント作成タブ：プレビュー・印刷用紙
+        previewSection: document.getElementById('preview-section'),
+        previewStage: document.getElementById('preview-stage'),
+        sheetScaler: document.getElementById('sheet-scaler'),
+        previewScaleInfo: document.getElementById('preview-scale-info'),
+        printSheet: document.getElementById('print-sheet'),
+        sheetTitle: document.getElementById('sheet-title'),
+        sheetColLeft: document.getElementById('sheet-col-left'),
+        sheetColRight: document.getElementById('sheet-col-right'),
+
+        // ストック管理タブ：A列一括登録シート
+        sheetFilledBadge: document.getElementById('sheet-filled-badge'),
+        excelStockTbody: document.getElementById('excel-stock-tbody'),
+        btnAddBulkRow: document.getElementById('btn-add-bulk-row'),
+        btnClearBulkSheet: document.getElementById('btn-clear-bulk-sheet'),
+        btnRegisterBulkSheet: document.getElementById('btn-register-bulk-sheet'),
+        btnRegisterBulkSheetBottom: document.getElementById('btn-register-bulk-sheet-bottom'),
+        btnBackToCreate: document.getElementById('btn-back-to-create'),
+
+        // ストック管理タブ：登録済み一覧＆バックアップ
+        sheetStockCountBadge: document.getElementById('sheet-stock-count-badge'),
+        btnExportBackup: document.getElementById('btn-export-backup'),
+        btnImportBackup: document.getElementById('btn-import-backup'),
+        inputImportFile: document.getElementById('input-import-file'),
+        btnCopyAllStock: document.getElementById('btn-copy-all-stock'),
+        btnClearStock: document.getElementById('btn-clear-stock'),
+        inputManageStockSearch: document.getElementById('input-manage-stock-search'),
+        manageSearchCount: document.getElementById('manage-search-count'),
+        manageStockList: document.getElementById('manage-stock-list'),
+        manageStockPagination: document.getElementById('manage-stock-pagination'),
+        managePageInfo: document.getElementById('manage-page-info'),
+        btnPagePrev: document.getElementById('btn-page-prev'),
+        btnPageNext: document.getElementById('btn-page-next'),
+
+        // トースト・確認モーダル
+        toastContainer: document.getElementById('toast-container'),
+        confirmModal: document.getElementById('confirm-modal'),
+        modalTitle: document.getElementById('modal-title'),
+        modalMessage: document.getElementById('modal-message'),
+        modalCancel: document.getElementById('modal-cancel'),
+        modalOk: document.getElementById('modal-ok')
+      };
+
+      const questionInputs = [];
+      const sheetWordEls = [];
+
+      /* ========================================================================
+         4. 重複排除・localStorage 読み書き（エラーハンドリング付き）
+         ======================================================================== */
+      function normalizeWord(raw) {
+        if (typeof raw !== 'string') return '';
+        return raw.replace(/\s+/g, ' ').trim().slice(0, 20);
+      }
+
+      function deduplicateWords(list) {
+        const seen = new Set();
+        const result = [];
+        for (const item of list) {
+          const w = normalizeWord(item);
+          if (w && !seen.has(w)) {
+            seen.add(w);
+            result.push(w);
+          }
+        }
+        return result;
+      }
+
+      function loadStock() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_STOCK);
+          if (saved !== null) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) {
+              const deduped = deduplicateWords(parsed);
+              if (deduped.length !== parsed.length) {
+                state.stock = deduped;
+                saveStock();
+              } else {
+                state.stock = deduped;
+              }
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('ストックの読み込みに失敗しました:', err);
+        }
+        state.stock = deduplicateWords(DEFAULT_STOCK);
+        saveStock();
+      }
+
+      function saveStock() {
+        try {
+          localStorage.setItem(STORAGE_KEY_STOCK, JSON.stringify(state.stock));
+        } catch (err) {
+          console.warn('ストックの保存に失敗しました:', err);
+          showToast('保存容量の上限に近づいているため保存できませんでした。');
+        }
+      }
+
+      function addWordsToStock(rawWords) {
+        const existingSet = new Set(state.stock);
+        let added = 0;
+        let skipped = 0;
+
+        for (const raw of rawWords) {
+          const word = normalizeWord(raw);
+          if (!word) continue;
+          if (existingSet.has(word)) {
+            skipped++;
+          } else {
+            existingSet.add(word);
+            state.stock.push(word);
+            added++;
+          }
+        }
+
+        if (added > 0) {
+          saveStock();
+        }
+        return { added, skipped };
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_STATE);
+          if (!saved) return;
+          const parsed = JSON.parse(saved);
+          if (typeof parsed.title === 'string') {
+            state.title = parsed.title;
+          }
+          if (parsed.baselineColor === 'red' || parsed.baselineColor === 'blue') {
+            state.baselineColor = parsed.baselineColor;
+          }
+          if (Array.isArray(parsed.questions)) {
+            state.questions = Array.from({ length: QUESTION_COUNT }, (_, i) => {
+              return typeof parsed.questions[i] === 'string' ? parsed.questions[i] : '';
+            });
+          }
+        } catch (err) {
+          console.warn('プリント設定の読み込みに失敗しました:', err);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify({
+            title: state.title,
+            baselineColor: state.baselineColor,
+            questions: state.questions
+          }));
+        } catch (err) {
+          console.warn('プリント設定の保存に失敗しました:', err);
+        }
+      }
+
+      /* ========================================================================
+         5. トースト通知・カスタムモーダル（alert / confirm 不使用）
+         ======================================================================== */
+      function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.add('show');
+        });
+
+        setTimeout(() => {
+          toast.classList.remove('show');
+          setTimeout(() => {
+            toast.remove();
+          }, 220);
+        }, 2800);
+      }
+
+      function showConfirm(title, message, okLabel = '実行する', isDanger = false) {
+        return new Promise((resolve) => {
+          els.modalTitle.textContent = title;
+          els.modalMessage.textContent = message;
+          els.modalOk.textContent = okLabel;
+          els.modalOk.style.backgroundColor = isDanger ? '#dc2626' : '';
+          els.confirmModal.classList.add('open');
+
+          const cleanup = (result) => {
+            els.confirmModal.classList.remove('open');
+            els.modalOk.removeEventListener('click', onOk);
+            els.modalCancel.removeEventListener('click', onCancel);
+            els.confirmModal.removeEventListener('click', onBackdrop);
+            resolve(result);
+          };
+
+          const onOk = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+          const onBackdrop = (e) => {
+            if (e.target === els.confirmModal) cleanup(false);
+          };
+
+          els.modalOk.addEventListener('click', onOk);
+          els.modalCancel.addEventListener('click', onCancel);
+          els.confirmModal.addEventListener('click', onBackdrop);
+        });
+      }
+
+      /* ========================================================================
+         6. 初期DOM生成（20問入力欄・A4プリントの2列×10行＆四線SVG）
+         ======================================================================== */
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        const isCreate = tabName === 'create';
+
+        els.tabBtnCreate.classList.toggle('active', isCreate);
+        els.tabBtnCreate.setAttribute('aria-selected', String(isCreate));
+        els.tabBtnStock.classList.toggle('active', !isCreate);
+        els.tabBtnStock.setAttribute('aria-selected', String(!isCreate));
+
+        els.tabCreate.classList.toggle('active', isCreate);
+        els.tabStock.classList.toggle('active', !isCreate);
+
+        if (isCreate) {
+          requestAnimationFrame(updatePreviewScale);
+        }
+      }
+
+      function buildQuestionInputs() {
+        els.questionsGrid.innerHTML = '';
+        questionInputs.length = 0;
+        const frag = document.createDocumentFragment();
+
+        for (let i = 0; i < QUESTION_COUNT; i++) {
+          const row = document.createElement('div');
+          row.className = 'q-input-row';
+
+          const num = document.createElement('span');
+          num.className = 'q-input-num';
+          num.textContent = `${i + 1}.`;
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'input-text';
+          input.maxLength = 16;
+          input.placeholder = `問題 ${i + 1}`;
+          input.setAttribute('aria-label', `問題 ${i + 1}`);
+
+          input.addEventListener('input', (e) => {
+            updateSingleQuestion(i, e.target.value);
+          });
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.isComposing) {
+              e.preventDefault();
+              if (i + 1 < QUESTION_COUNT) {
+                questionInputs[i + 1].focus();
+              }
+            }
+          });
+
+          row.appendChild(num);
+          row.appendChild(input);
+          frag.appendChild(row);
+          questionInputs.push(input);
+        }
+
+        els.questionsGrid.appendChild(frag);
+      }
+
+      function createFourLinesSvg() {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'four-lines-svg');
+        svg.setAttribute('viewBox', '0 0 200 45');
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.setAttribute('aria-hidden', 'true');
+
+        // 4本の均等配置（上から1本目・2本目・3本目ベースライン・4本目）
+        const yPositions = [2, 16, 30, 44];
+        yPositions.forEach((y, idx) => {
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', '0');
+          line.setAttribute('y1', String(y));
+          line.setAttribute('x2', '200');
+          line.setAttribute('y2', String(y));
+          line.setAttribute('class', idx === 2 ? 'line-base' : 'line-gray');
+          svg.appendChild(line);
+        });
+
+        return svg;
+      }
+
+      function buildSheetLayout() {
+        els.sheetColLeft.innerHTML = '';
+        els.sheetColRight.innerHTML = '';
+        sheetWordEls.length = 0;
+
+        const leftFrag = document.createDocumentFragment();
+        const rightFrag = document.createDocumentFragment();
+
+        for (let i = 0; i < QUESTION_COUNT; i++) {
+          const item = document.createElement('div');
+          item.className = 'sheet-item';
+
+          const num = document.createElement('div');
+          num.className = 'sheet-num';
+          num.textContent = String(i + 1);
+
+          const word = document.createElement('div');
+          word.className = 'sheet-word';
+
+          const linesWrap = document.createElement('div');
+          linesWrap.className = 'sheet-lines';
+          linesWrap.appendChild(createFourLinesSvg());
+
+          item.appendChild(num);
+          item.appendChild(word);
+          item.appendChild(linesWrap);
+
+          sheetWordEls.push(word);
+
+          if (i < 10) {
+            leftFrag.appendChild(item);
+          } else {
+            rightFrag.appendChild(item);
+          }
+        }
+
+        els.sheetColLeft.appendChild(leftFrag);
+        els.sheetColRight.appendChild(rightFrag);
+      }
+
+      /* ========================================================================
+         7. レンダリング・同期関数
+         ======================================================================== */
+      function updateBulkSheetBadge() {
+        const filled = state.bulkSheet.filter((w) => w.trim() !== '').length;
+        els.sheetFilledBadge.textContent = `入力中: ${filled} / ${MAX_BULK_ROWS}`;
+      }
+
+      function renderBulkSheet(focusIndex) {
+        if (!Array.isArray(state.bulkSheet) || state.bulkSheet.length === 0) {
+          state.bulkSheet = [''];
+        }
+
+        els.excelStockTbody.innerHTML = '';
+        const tbodyFrag = document.createDocumentFragment();
+        const inputs = [];
+
+        for (let i = 0; i < state.bulkSheet.length; i++) {
+          const tr = document.createElement('tr');
+
+          const tdNum = document.createElement('td');
+          tdNum.className = 'excel-cell-num';
+          tdNum.textContent = `A${i + 1}`;
+
+          const tdInput = document.createElement('td');
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'excel-input';
+          input.maxLength = 20;
+          input.value = state.bulkSheet[i] || '';
+          input.placeholder = i === 0
+            ? '言葉を入力、またはExcel・スプレッドシートから貼り付け'
+            : `A${i + 1}`;
+          input.setAttribute('aria-label', `A${i + 1}セル`);
+
+          input.addEventListener('input', (e) => {
+            state.bulkSheet[i] = e.target.value;
+            updateBulkSheetBadge();
+          });
+
+          input.addEventListener('paste', (e) => handleBulkCellPaste(e, i));
+          input.addEventListener('keydown', (e) => handleBulkCellKeydown(e, i));
+
+          const tdAction = document.createElement('td');
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'excel-row-del';
+          delBtn.textContent = '×';
+          delBtn.title = `A${i + 1}行を削除`;
+          delBtn.setAttribute('aria-label', `A${i + 1}行を削除`);
+          delBtn.disabled = state.bulkSheet.length === 1 && state.bulkSheet[0] === '';
+          delBtn.addEventListener('click', () => {
+            if (state.bulkSheet.length === 1) {
+              state.bulkSheet[0] = '';
+              renderBulkSheet(0);
+            } else {
+              state.bulkSheet.splice(i, 1);
+              renderBulkSheet(Math.min(i, state.bulkSheet.length - 1));
+            }
+          });
+
+          tdInput.appendChild(input);
+          tdAction.appendChild(delBtn);
+          tr.appendChild(tdNum);
+          tr.appendChild(tdInput);
+          tr.appendChild(tdAction);
+          tbodyFrag.appendChild(tr);
+          inputs.push(input);
+        }
+
+        els.excelStockTbody.appendChild(tbodyFrag);
+        updateBulkSheetBadge();
+
+        if (typeof focusIndex === 'number' && inputs[focusIndex]) {
+          inputs[focusIndex].focus();
+        }
+      }
+
+      function updateFilledBadge() {
+        const filled = state.questions.filter((w) => w.trim() !== '').length;
+        els.filledCountBadge.textContent = `${filled} / ${QUESTION_COUNT}`;
+      }
+
+      function renderAllQuestions() {
+        for (let i = 0; i < QUESTION_COUNT; i++) {
+          const val = state.questions[i] || '';
+          if (questionInputs[i] && questionInputs[i].value !== val) {
+            questionInputs[i].value = val;
+          }
+          if (sheetWordEls[i]) {
+            sheetWordEls[i].textContent = val;
+          }
+        }
+        updateFilledBadge();
+      }
+
+      function updateSingleQuestion(index, value) {
+        state.questions[index] = value;
+        if (sheetWordEls[index]) {
+          sheetWordEls[index].textContent = value;
+        }
+        updateFilledBadge();
+        saveState();
+      }
+
+      function renderSettings() {
+        els.inputTitle.value = state.title;
+        els.sheetTitle.textContent = state.title.trim() || 'ローマ字れんしゅうプリント';
+
+        const isRed = state.baselineColor === 'red';
+        els.labelColorRed.classList.toggle('active-red', isRed);
+        els.labelColorBlue.classList.toggle('active-blue', !isRed);
+
+        els.colorRadios.forEach((radio) => {
+          radio.checked = radio.value === state.baselineColor;
+        });
+
+        els.printSheet.classList.toggle('base-red', isRed);
+        els.printSheet.classList.toggle('base-blue', !isRed);
+      }
+
+      function createStockChipElement(word, enableAddOnClick) {
+        const chip = document.createElement('div');
+        chip.className = 'stock-chip';
+
+        const wordBtn = document.createElement('button');
+        wordBtn.type = 'button';
+        wordBtn.className = 'stock-chip-word';
+        wordBtn.textContent = word;
+        if (enableAddOnClick) {
+          wordBtn.title = `「${word}」を空いている問題欄に追加`;
+          wordBtn.addEventListener('click', () => addWordToFirstEmpty(word));
+        } else {
+          wordBtn.style.cursor = 'default';
+          wordBtn.title = word;
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'stock-chip-del';
+        delBtn.textContent = '×';
+        delBtn.title = `「${word}」をストックから削除`;
+        delBtn.setAttribute('aria-label', `${word}を削除`);
+        delBtn.addEventListener('click', () => removeWordFromStock(word));
+
+        chip.appendChild(wordBtn);
+        chip.appendChild(delBtn);
+        return chip;
+      }
+
+      function renderStock() {
+        const total = state.stock.length;
+        const formattedTotal = `${total.toLocaleString()}語`;
+        els.stockCountBadge.textContent = formattedTotal;
+        els.tabStockCountBadge.textContent = formattedTotal;
+        els.sheetStockCountBadge.textContent = `合計 ${total.toLocaleString()} 語`;
+
+        // 1. プリント作成タブ側のストック一覧（検索＆上限表示で軽量化）
+        els.stockList.innerHTML = '';
+        if (total === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'stock-empty';
+          empty.textContent = 'ストックが空です。「一括登録・管理」から言葉を追加してください。';
+          els.stockList.appendChild(empty);
+        } else {
+          const query = state.createSearchQuery.trim().toLowerCase();
+          const filtered = query
+            ? state.stock.filter((w) => w.toLowerCase().includes(query))
+            : state.stock;
+
+          if (filtered.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'stock-empty';
+            empty.textContent = `「${state.createSearchQuery}」に一致する言葉はありません。`;
+            els.stockList.appendChild(empty);
+          } else {
+            const displayItems = filtered.slice(0, CREATE_STOCK_DISPLAY_LIMIT);
+            const frag = document.createDocumentFragment();
+            displayItems.forEach((word) => {
+              frag.appendChild(createStockChipElement(word, true));
+            });
+
+            if (filtered.length > CREATE_STOCK_DISPLAY_LIMIT) {
+              const notice = document.createElement('div');
+              notice.className = 'stock-more-notice';
+              notice.textContent = `他 ${(filtered.length - CREATE_STOCK_DISPLAY_LIMIT).toLocaleString()} 語（上の検索欄で絞り込み、または「ランダムで20問セット」で全件から抽出できます）`;
+              frag.appendChild(notice);
+            }
+            els.stockList.appendChild(frag);
+          }
+        }
+
+        // 2. ストック管理タブ側の登録済み一覧（検索＆ページネーション対応）
+        els.manageStockList.innerHTML = '';
+        const manageQuery = state.manageSearchQuery.trim().toLowerCase();
+        const manageFiltered = manageQuery
+          ? state.stock.filter((w) => w.toLowerCase().includes(manageQuery))
+          : state.stock;
+
+        if (manageQuery) {
+          els.manageSearchCount.textContent = `検索結果: ${manageFiltered.length.toLocaleString()} 語`;
+        } else {
+          els.manageSearchCount.textContent = '';
+        }
+
+        if (manageFiltered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'stock-empty';
+          empty.textContent = total === 0
+            ? '登録されている言葉はまだありません。上のA列シートから一括登録してください。'
+            : `「${state.manageSearchQuery}」に一致する言葉はありません。`;
+          els.manageStockList.appendChild(empty);
+          els.managePageInfo.textContent = '0 件';
+          els.btnPagePrev.disabled = true;
+          els.btnPageNext.disabled = true;
+        } else {
+          const totalPages = Math.max(1, Math.ceil(manageFiltered.length / MANAGE_PAGE_SIZE));
+          if (state.managePage > totalPages) state.managePage = totalPages;
+          if (state.managePage < 1) state.managePage = 1;
+
+          const startIdx = (state.managePage - 1) * MANAGE_PAGE_SIZE;
+          const pageItems = manageFiltered.slice(startIdx, startIdx + MANAGE_PAGE_SIZE);
+
+          const manageFrag = document.createDocumentFragment();
+          pageItems.forEach((word) => {
+            manageFrag.appendChild(createStockChipElement(word, false));
+          });
+          els.manageStockList.appendChild(manageFrag);
+
+          const endNum = startIdx + pageItems.length;
+          els.managePageInfo.textContent = `${(startIdx + 1).toLocaleString()} 〜 ${endNum.toLocaleString()} 語目 / 全 ${manageFiltered.length.toLocaleString()} 語（${state.managePage} / ${totalPages} ページ）`;
+          els.btnPagePrev.disabled = state.managePage <= 1;
+          els.btnPageNext.disabled = state.managePage >= totalPages;
+        }
+      }
+
+      /* ========================================================================
+         8. ストック操作・問題セット・バックアップ移行機能
+         ======================================================================== */
+      function addWordToFirstEmpty(word) {
+        const emptyIdx = state.questions.findIndex((w) => w.trim() === '');
+        if (emptyIdx === -1) {
+          showToast('20問すべて埋まっています。空けてから追加してください。');
+          return;
+        }
+        state.questions[emptyIdx] = word;
+        renderAllQuestions();
+        saveState();
+        showToast(`${emptyIdx + 1}番に「${word}」を追加しました`);
+      }
+
+      function removeWordFromStock(word) {
+        const idx = state.stock.indexOf(word);
+        if (idx === -1) return;
+        state.stock.splice(idx, 1);
+        saveStock();
+        renderStock();
+        showToast(`「${word}」をストックから削除しました`);
+      }
+
+      function handleBulkCellPaste(e, startIdx) {
+        const clipboardText = (e.clipboardData || window.clipboardData)?.getData('text/plain');
+        if (typeof clipboardText !== 'string') return;
+
+        // 改行またはタブを含む場合のみ、A列の複数セルへ自動展開する
+        if (!/[\r\n\t]/.test(clipboardText)) {
+          return;
+        }
+
+        e.preventDefault();
+
+        const normalized = clipboardText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const rawTokens = normalized.split(/[\n\t]/);
+        const words = rawTokens.map(normalizeWord).filter(Boolean);
+
+        if (words.length === 0) {
+          return;
+        }
+
+        const availableSlots = MAX_BULK_ROWS - startIdx;
+        const acceptedWords = words.slice(0, availableSlots);
+        const overflowed = words.length > availableSlots;
+
+        const requiredLength = startIdx + acceptedWords.length;
+        while (state.bulkSheet.length < requiredLength) {
+          state.bulkSheet.push('');
+        }
+
+        for (let i = 0; i < acceptedWords.length; i++) {
+          state.bulkSheet[startIdx + i] = acceptedWords[i];
+        }
+
+        const lastIdx = startIdx + acceptedWords.length - 1;
+        renderBulkSheet(lastIdx);
+
+        if (overflowed) {
+          showToast(`${acceptedWords.length}語を貼り付けました（1回の上限${MAX_BULK_ROWS}語を超えた分は省略されました）`);
+        } else {
+          showToast(`${acceptedWords.length}語をA列に貼り付けました。「ストックに一括登録」を押して保存してください。`);
+        }
+      }
+
+      function handleBulkCellKeydown(e, idx) {
+        const inputs = els.excelStockTbody.querySelectorAll('.excel-input');
+
+        if (e.key === 'Enter') {
+          if (e.isComposing) return;
+          e.preventDefault();
+          if (idx + 1 < state.bulkSheet.length) {
+            inputs[idx + 1]?.focus();
+          } else if (state.bulkSheet[idx].trim() !== '' && state.bulkSheet.length < MAX_BULK_ROWS) {
+            state.bulkSheet.push('');
+            renderBulkSheet(idx + 1);
+          }
+        } else if (e.key === 'ArrowDown') {
+          if (idx + 1 < inputs.length) {
+            e.preventDefault();
+            inputs[idx + 1].focus();
+          }
+        } else if (e.key === 'ArrowUp') {
+          if (idx - 1 >= 0) {
+            e.preventDefault();
+            inputs[idx - 1].focus();
+          }
+        } else if (e.key === 'Backspace') {
+          if (state.bulkSheet[idx] === '' && idx > 0 && idx === state.bulkSheet.length - 1) {
+            e.preventDefault();
+            state.bulkSheet.pop();
+            renderBulkSheet(idx - 1);
+          }
+        }
+      }
+
+      function registerBulkSheetToStock() {
+        const candidates = state.bulkSheet.map(normalizeWord).filter(Boolean);
+        if (candidates.length === 0) {
+          showToast('A列に言葉が入力されていません。');
+          return;
+        }
+
+        const { added, skipped } = addWordsToStock(candidates);
+
+        // 登録後は再びA1セルのみの初期状態に戻す
+        state.bulkSheet = [''];
+        renderBulkSheet();
+        renderStock();
+
+        if (added > 0 && skipped > 0) {
+          showToast(`${added}語を新しく登録しました（重複していた${skipped}語は自動除外）`);
+        } else if (added > 0) {
+          showToast(`${added}語をストックに登録しました（合計 ${state.stock.length.toLocaleString()}語）`);
+        } else {
+          showToast(`すべて登録済みの言葉だったため、重複${skipped}語を除外しました`);
+        }
+      }
+
+      function fillRandom20() {
+        if (state.stock.length === 0) {
+          showToast('言葉ストックが空です。先に言葉を登録してください。');
+          return;
+        }
+
+        // Fisher-Yates シャッフルで全ストックから重複なく最大20語抽出
+        const pool = state.stock.slice();
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = pool[i];
+          pool[i] = pool[j];
+          pool[j] = tmp;
+        }
+
+        const picked = pool.slice(0, QUESTION_COUNT);
+        state.questions = Array.from({ length: QUESTION_COUNT }, (_, i) => picked[i] || '');
+        renderAllQuestions();
+        saveState();
+        highlightPreview();
+        showToast(`ストック（全${state.stock.length.toLocaleString()}語）からランダムで${picked.length}問をセットしました`);
+      }
+
+      function exportBackupJson() {
+        if (state.stock.length === 0) {
+          showToast('保存する言葉ストックがありません。');
+          return;
+        }
+        try {
+          const payload = {
+            app: 'romaji-worksheet',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            count: state.stock.length,
+            words: state.stock
+          };
+          const jsonStr = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+
+          const now = new Date();
+          const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `romaji_stock_backup_${ymd}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          showToast(`バックアップファイル（${state.stock.length.toLocaleString()}語）を保存しました`);
+        } catch (err) {
+          console.error('バックアップ保存エラー:', err);
+          showToast('バックアップファイルの保存に失敗しました。');
+        }
+      }
+
+      function importBackupFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const text = String(e.target?.result || '');
+            let rawWords = [];
+
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const parsed = JSON.parse(text);
+              if (Array.isArray(parsed)) {
+                rawWords = parsed;
+              } else if (parsed && Array.isArray(parsed.words)) {
+                rawWords = parsed.words;
+              } else {
+                throw new Error('対応していないJSON形式です。');
+              }
+            } else {
+              // .txt / .csv などのテキスト形式（改行・タブ・カンマ区切り）にも対応
+              rawWords = text.split(/[\r\n\t,]+/);
+            }
+
+            const { added, skipped } = addWordsToStock(rawWords);
+            renderStock();
+
+            if (added > 0 && skipped > 0) {
+              showToast(`バックアップから${added.toLocaleString()}語を読み込みました（重複${skipped.toLocaleString()}語は自動除外）`);
+            } else if (added > 0) {
+              showToast(`バックアップから${added.toLocaleString()}語を読み込みました`);
+            } else {
+              showToast('新しい言葉は見つかりませんでした（すべて登録済みまたは空データ）');
+            }
+          } catch (err) {
+            console.error('バックアップ読み込みエラー:', err);
+            showToast('ファイルの読み込みに失敗しました。正しい形式か確認してください。');
+          } finally {
+            els.inputImportFile.value = '';
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      function copyAllStockToClipboard() {
+        if (state.stock.length === 0) {
+          showToast('コピーする言葉がありません。');
+          return;
+        }
+        const text = state.stock.join('\n');
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.style.position = 'fixed';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        try {
+          document.execCommand('copy');
+          showToast(`全 ${state.stock.length.toLocaleString()} 語をクリップボードにコピーしました`);
+        } catch (err) {
+          showToast('コピーに失敗しました。');
+        } finally {
+          tempArea.remove();
+        }
+      }
+
+      /* ========================================================================
+         9. A4プレビューの自動倍率調整・印刷処理
+         ======================================================================== */
+      function updatePreviewScale() {
+        if (state.activeTab !== 'create') return;
+        const stageWidth = els.previewStage.clientWidth;
+        if (!stageWidth) return;
+
+        // 210mm × 296mm の実ピクセル幅を基準にコンテナ幅へ自動フィット
+        const sheetPxWidth = els.printSheet.offsetWidth || 794;
+        const sheetPxHeight = els.printSheet.offsetHeight || 1119;
+        const maxAvailableWidth = Math.max(260, stageWidth - 16);
+        const scale = Math.min(1, maxAvailableWidth / sheetPxWidth);
+
+        els.sheetScaler.style.transform = `scale(${scale})`;
+        els.sheetScaler.style.width = `${sheetPxWidth}px`;
+        els.sheetScaler.style.height = `${Math.round(sheetPxHeight * scale)}px`;
+        els.previewScaleInfo.textContent = `表示倍率: ${Math.round(scale * 100)}%`;
+      }
+
+      function highlightPreview() {
+        els.sheetScaler.classList.remove('flash-highlight');
+        void els.sheetScaler.offsetWidth;
+        els.sheetScaler.classList.add('flash-highlight');
+        setTimeout(() => {
+          els.sheetScaler.classList.remove('flash-highlight');
+        }, 700);
+      }
+
+      function scrollToPreviewAndHighlight() {
+        if (state.activeTab !== 'create') {
+          switchTab('create');
+        }
+        highlightPreview();
+        els.previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('A4プレビューを更新しました');
+      }
+
+      function triggerPrint() {
+        if (state.activeTab !== 'create') {
+          switchTab('create');
+        }
+        window.print();
+      }
+
+      /* ========================================================================
+         10. イベントバインディング
+         ======================================================================== */
+      function bindEvents() {
+        // タブ切り替え
+        els.tabBtnCreate.addEventListener('click', () => switchTab('create'));
+        els.tabBtnStock.addEventListener('click', () => switchTab('stock'));
+        els.btnOpenStockTab.addEventListener('click', () => switchTab('stock'));
+        els.btnBackToCreate.addEventListener('click', () => switchTab('create'));
+
+        // ヘッダー＆作成パネルのプレビュー・印刷ボタン
+        els.btnHeaderPreview.addEventListener('click', scrollToPreviewAndHighlight);
+        els.btnCreatePreview.addEventListener('click', scrollToPreviewAndHighlight);
+        els.btnHeaderPrint.addEventListener('click', triggerPrint);
+        els.btnPrint.addEventListener('click', triggerPrint);
+
+        // タイトル・四線ベースライン色の変更
+        els.inputTitle.addEventListener('input', (e) => {
+          state.title = e.target.value;
+          els.sheetTitle.textContent = state.title.trim() || 'ローマ字れんしゅうプリント';
+          saveState();
+        });
+
+        els.colorRadios.forEach((radio) => {
+          radio.addEventListener('change', (e) => {
+            if (!e.target.checked) return;
+            state.baselineColor = e.target.value;
+            renderSettings();
+            saveState();
+          });
+        });
+
+        // プリント作成タブ：ストック操作・検索
+        els.btnRandomFill.addEventListener('click', fillRandom20);
+
+        els.inputCreateStockSearch.addEventListener('input', (e) => {
+          state.createSearchQuery = e.target.value;
+          renderStock();
+        });
+
+        // 問題入力欄（20問）：一括貼り付け・クリア
+        els.btnBulkLoad.addEventListener('click', () => {
+          els.textareaBulk.value = state.questions.filter((w) => w.trim() !== '').join('\n');
+          showToast('現在の問題をテキスト欄に読み込みました');
+        });
+
+        els.btnBulkApply.addEventListener('click', () => {
+          const lines = els.textareaBulk.value
+            .replace(/\r\n/g, '\n')
+            .split('\n')
+            .map(normalizeWord)
+            .filter(Boolean);
+
+          state.questions = Array.from({ length: QUESTION_COUNT }, (_, i) => lines[i] || '');
+          renderAllQuestions();
+          saveState();
+          highlightPreview();
+          showToast(`${Math.min(lines.length, QUESTION_COUNT)}問を問題欄に反映しました`);
+        });
+
+        els.btnClearQuestions.addEventListener('click', async () => {
+          const hasAny = state.questions.some((w) => w.trim() !== '');
+          if (!hasAny) return;
+          const ok = await showConfirm(
+            '問題のクリア',
+            '入力されている20問をすべて消去しますか？',
+            'すべて消す',
+            true
+          );
+          if (!ok) return;
+          state.questions = Array(QUESTION_COUNT).fill('');
+          renderAllQuestions();
+          saveState();
+          showToast('20問すべて消去しました');
+        });
+
+        // ストック管理タブ：一括登録シート操作
+        els.btnAddBulkRow.addEventListener('click', () => {
+          if (state.bulkSheet.length >= MAX_BULK_ROWS) {
+            showToast(`1回の一括登録シートは最大${MAX_BULK_ROWS}行までです。`);
+            return;
+          }
+          state.bulkSheet.push('');
+          renderBulkSheet(state.bulkSheet.length - 1);
+        });
+
+        els.btnClearBulkSheet.addEventListener('click', () => {
+          state.bulkSheet = [''];
+          renderBulkSheet(0);
+          showToast('シートをA1セルのみの初期状態に戻しました');
+        });
+
+        els.btnRegisterBulkSheet.addEventListener('click', registerBulkSheetToStock);
+        els.btnRegisterBulkSheetBottom.addEventListener('click', registerBulkSheetToStock);
+
+        // ストック管理タブ：バックアップ・検索・ページング・リセット
+        els.btnExportBackup.addEventListener('click', exportBackupJson);
+        els.btnImportBackup.addEventListener('click', () => els.inputImportFile.click());
+        els.inputImportFile.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) importBackupFile(file);
+        });
+
+        els.btnCopyAllStock.addEventListener('click', copyAllStockToClipboard);
+
+        els.btnClearStock.addEventListener('click', async () => {
+          if (state.stock.length === 0) return;
+          const ok = await showConfirm(
+            'ストックの全消去',
+            `登録されている全 ${state.stock.length.toLocaleString()} 語を削除しますか？（必要であれば先にバックアップ保存をおすすめします）`,
+            'すべて消す',
+            true
+          );
+          if (!ok) return;
+          state.stock = [];
+          state.managePage = 1;
+          saveStock();
+          renderStock();
+          showToast('言葉ストックをすべて削除しました');
+        });
+
+        els.inputManageStockSearch.addEventListener('input', (e) => {
+          state.manageSearchQuery = e.target.value;
+          state.managePage = 1;
+          renderStock();
+        });
+
+        els.btnPagePrev.addEventListener('click', () => {
+          if (state.managePage > 1) {
+            state.managePage--;
+            renderStock();
+          }
+        });
+
+        els.btnPageNext.addEventListener('click', () => {
+          state.managePage++;
+          renderStock();
+        });
+
+        // 画面リサイズ・印刷後のスケール再計算
+        window.addEventListener('resize', updatePreviewScale);
+        window.addEventListener('afterprint', updatePreviewScale);
+      }
+
+      /* ========================================================================
+         11. 初期化
+         ======================================================================== */
+      function init() {
+        loadStock();
+        loadState();
+        buildQuestionInputs();
+        buildSheetLayout();
+        renderSettings();
+        renderAllQuestions();
+        renderBulkSheet();
+        renderStock();
+        bindEvents();
+        updatePreviewScale();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
